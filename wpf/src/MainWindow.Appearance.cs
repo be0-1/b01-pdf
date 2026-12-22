@@ -25,7 +25,7 @@ public partial class MainWindow
         ["Updates"] = "업데이트", ["Check for Updates"] = "업데이트 확인",
         ["Zoom In"] = "확대", ["Zoom Out"] = "축소", ["Quit"] = "종료",
         ["Cancel"] = "취소", ["OK"] = "확인", ["Save"] = "저장", ["Don't Save"] = "저장하지 않음",
-        ["Add blank"] = "빈 페이지 추가", ["Import PDF"] = "PDF 가져오기", ["Delete"] = "삭제",
+        ["Add blank"] = "빈 페이지 추가", ["Import PDF"] = "PDF 가져오기", ["Add images"] = "이미지 추가", ["Image files"] = "이미지 파일", ["Adding images"] = "이미지 추가 중", ["Image import failed"] = "이미지 추가 실패", ["Delete"] = "삭제",
         ["↑ Move up"] = "↑ 위로 이동", ["↓ Move down"] = "↓ 아래로 이동",
         ["Thumbnail size"] = "썸네일 크기", ["Page"] = "페이지", ["Note"] = "메모", ["PDF Notes"] = "PDF 메모",
         ["New"] = "새 메모", ["Save Note"] = "메모 저장",
@@ -194,4 +194,5 @@ public partial class MainWindow
     private async void SaveCurrentClick(object s, RoutedEventArgs e) => await TrySaveCurrentAsync();
     private Task<bool> TrySaveCurrentAsync() => document == null ? Task.FromResult(true) : SaveDocumentAsync(path);
 }
+
 

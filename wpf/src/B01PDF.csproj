@@ -7,10 +7,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>B01PDF.ico</ApplicationIcon>
     <AssemblyName>B01PDF</AssemblyName>
-    <Version>2.0.00</Version>
-    <AssemblyVersion>2.0.0.0</AssemblyVersion>
-    <FileVersion>2.0.0.0</FileVersion>
-    <InformationalVersion>2.0.00</InformationalVersion>
+    <Version>2.0.01</Version>
+    <AssemblyVersion>2.0.1.0</AssemblyVersion>
+    <FileVersion>2.0.1.0</FileVersion>
+    <InformationalVersion>2.0.01</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>B01PDF</Product>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -23,4 +23,5 @@
     <Content Include="..\..\LICENSE" Link="PROJECT-LICENSE.txt" CopyToPublishDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>
+
 

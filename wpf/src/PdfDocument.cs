@@ -172,6 +172,116 @@ internal sealed class PdfDocument : IDisposable
         result.Freeze();
         return result;
     }
+    public void InsertImages(int index, IReadOnlyList<string> files, CancellationToken cancellation = default, IProgress<int>? progress = null)
+    {
+        lock (Gate)
+        {
+            if (index < 0 || index > Count) throw new ArgumentOutOfRangeException(nameof(index));
+            int inserted = 0;
+            try
+            {
+                foreach (string file in files)
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    InsertImagePage(index + inserted, file, cancellation);
+                    inserted++;
+                    progress?.Report(inserted);
+                }
+                cancellation.ThrowIfCancellationRequested();
+            }
+            catch
+            {
+                while (inserted > 0)
+                {
+                    Native.FPDFPage_Delete(Handle, index + --inserted);
+                }
+                throw;
+            }
+        }
+    }
+
+    private void InsertImagePage(int index, string file, CancellationToken cancellation)
+    {
+        using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
+        BitmapDecoder decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnDemand);
+        if (decoder is not JpegBitmapDecoder and not PngBitmapDecoder)
+            throw new IOException("Only JPEG and PNG images are supported.");
+        BitmapFrame frame = decoder.Frames[0];
+        if (frame.PixelWidth <= 0 || frame.PixelHeight <= 0 || (long)frame.PixelWidth * frame.PixelHeight > 80_000_000)
+            throw new IOException("The image is too large or has an invalid size.");
+        BitmapSource source = frame;
+        if (decoder is JpegBitmapDecoder)
+        {
+            try
+            {
+                if (frame.Metadata is BitmapMetadata metadata && metadata.GetQuery("/app1/ifd/{ushort=274}") is ushort orientation)
+                {
+                    Matrix transform = orientation switch
+                    {
+                        2 => new Matrix(-1, 0, 0, 1, 0, 0),
+                        3 => new Matrix(-1, 0, 0, -1, 0, 0),
+                        4 => new Matrix(1, 0, 0, -1, 0, 0),
+                        5 => new Matrix(0, 1, 1, 0, 0, 0),
+                        6 => new Matrix(0, 1, -1, 0, 0, 0),
+                        7 => new Matrix(0, -1, -1, 0, 0, 0),
+                        8 => new Matrix(0, -1, 1, 0, 0, 0),
+                        _ => Matrix.Identity
+                    };
+                    if (!transform.IsIdentity) source = new TransformedBitmap(source, new MatrixTransform(transform));
+                }
+            }
+            catch (NotSupportedException) { }
+        }
+        bool jpeg = decoder is JpegBitmapDecoder;
+        PixelFormat format = jpeg ? PixelFormats.Bgr32 : PixelFormats.Bgra32;
+        if (source.Format != format) source = new FormatConvertedBitmap(source, format, null, 0);
+        int width = source.PixelWidth;
+        int height = source.PixelHeight;
+        double scale = Math.Min(72d / 96, 14400d / Math.Max(width, height));
+        double pageWidth = width * scale, pageHeight = height * scale;
+        int stride = checked(width * 4);
+        var pixels = new byte[checked(stride * height)];
+        source.CopyPixels(pixels, stride, 0);
+        cancellation.ThrowIfCancellationRequested();
+
+        IntPtr page = IntPtr.Zero, image = IntPtr.Zero, bitmap = IntPtr.Zero;
+        bool generated = false;
+        try
+        {
+            bitmap = Native.FPDFBitmap_CreateEx(width, height, jpeg ? 3 : 4, IntPtr.Zero, stride);
+            if (bitmap == IntPtr.Zero) throw new IOException("Could not allocate image bitmap.");
+            int nativeStride = Native.FPDFBitmap_GetStride(bitmap);
+            IntPtr buffer = Native.FPDFBitmap_GetBuffer(bitmap);
+            if (buffer == IntPtr.Zero || nativeStride < stride) throw new IOException("Invalid image bitmap buffer.");
+            if (nativeStride == stride) Marshal.Copy(pixels, 0, buffer, pixels.Length);
+            else
+                for (int row = 0; row < height; row++)
+                    Marshal.Copy(pixels, row * stride, IntPtr.Add(buffer, row * nativeStride), stride);
+            cancellation.ThrowIfCancellationRequested();
+            page = Native.FPDFPage_New(Handle, index, pageWidth, pageHeight);
+            if (page == IntPtr.Zero) throw new IOException("Could not create image page.");
+            image = Native.FPDFPageObj_NewImageObj(Handle);
+            if (image == IntPtr.Zero ||
+                Native.FPDFImageObj_SetBitmap(IntPtr.Zero, 0, image, bitmap) == 0 ||
+                Native.FPDFImageObj_SetMatrix(image, pageWidth, 0, 0, pageHeight, 0, 0) == 0)
+                throw new IOException("Could not embed image in PDF.");
+            int result = Native.FPDFPage_InsertObject(page, image);
+            image = IntPtr.Zero; // PDFium owns (or frees) the object after insertion.
+            if (result == 0 || Native.FPDFPage_GenerateContent(page) == 0)
+                throw new IOException("Could not generate image page.");
+            generated = true;
+        }
+        finally
+        {
+            if (image != IntPtr.Zero) Native.FPDFPageObj_Destroy(image);
+            if (bitmap != IntPtr.Zero) Native.FPDFBitmap_Destroy(bitmap);
+            if (page != IntPtr.Zero)
+            {
+                Native.FPDF_ClosePage(page);
+                if (!generated) Native.FPDFPage_Delete(Handle, index);
+            }
+        }
+    }
     public void AddBlank(int index, Size size)
     {
         lock (Gate)
@@ -390,6 +500,13 @@ internal sealed class PdfDocument : IDisposable
         [DllImport(Dll)] public static extern IntPtr FPDF_LoadPage(IntPtr doc, int index);
         [DllImport(Dll)] public static extern void FPDF_ClosePage(IntPtr page);
         [DllImport(Dll)] public static extern IntPtr FPDFBitmap_Create(int width, int height, int alpha);
+        [DllImport(Dll)] public static extern IntPtr FPDFBitmap_CreateEx(int width, int height, int format, IntPtr buffer, int stride);
+        [DllImport(Dll)] public static extern IntPtr FPDFPageObj_NewImageObj(IntPtr document);
+        [DllImport(Dll)] public static extern int FPDFImageObj_SetBitmap(IntPtr pages, int count, IntPtr image, IntPtr bitmap);
+        [DllImport(Dll)] public static extern int FPDFImageObj_SetMatrix(IntPtr image, double a, double b, double c, double d, double e, double f);
+        [DllImport(Dll)] public static extern int FPDFPage_InsertObject(IntPtr page, IntPtr image);
+        [DllImport(Dll)] public static extern int FPDFPage_GenerateContent(IntPtr page);
+        [DllImport(Dll)] public static extern void FPDFPageObj_Destroy(IntPtr image);
         [DllImport(Dll)] public static extern void FPDFBitmap_FillRect(IntPtr bitmap, int left, int top, int width, int height, uint color);
         [DllImport(Dll)] public static extern void FPDF_RenderPageBitmap(IntPtr bitmap, IntPtr page, int x, int y, int width, int height, int rotation, int flags);
         [DllImport(Dll)] public static extern IntPtr FPDFBitmap_GetBuffer(IntPtr bitmap);
@@ -423,6 +540,8 @@ internal sealed class PdfOpenException(uint code) : IOException($"Could not open
 {
     public uint Code { get; } = code;
 }
+
+
 
 
 

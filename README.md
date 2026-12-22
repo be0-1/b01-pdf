@@ -35,6 +35,7 @@ Windows 10/11 64비트용입니다. .NET 런타임과 PDFium을 프로그램에 
 
 - 빈 페이지 삽입
 - 다른 PDF의 페이지 가져오기
+- JPG, JPEG, PNG 이미지 여러 장을 선택한 뒤 각각 PDF 페이지로 추가 (원본 이미지 비율 유지)
 - 페이지 삭제 및 순서 변경
 - 썸네일 드래그로 원하는 위치에 삽입
 - 썸네일 크기 조절
@@ -97,3 +98,4 @@ dotnet publish wpf/src/B01PDF.csproj -c Release -o wpf/dist/B01PDF
 ## 라이선스
 
 프로젝트의 소스 코드는 [MIT 라이선스](LICENSE)로 제공됩니다. PDFium과 .NET 구성 요소의 라이선스는 [서드파티 소프트웨어 안내](THIRD_PARTY.md)를 참조하세요.
+

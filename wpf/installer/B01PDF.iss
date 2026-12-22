@@ -1,4 +1,4 @@
-#define AppVersion "2.0.00"
+#define AppVersion "2.0.01"
 [Setup]
 AppId={{D9766A7B-123B-426D-8E04-108F11816A65}
 AppName=B01PDF
@@ -30,4 +30,5 @@ Name: "{autodesktop}\B01PDF"; Filename: "{app}\B01PDF.exe"; Tasks: desktopicon
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 [Run]
 Filename: "{app}\B01PDF.exe"; Description: "{cm:LaunchProgram,B01PDF}"; Flags: nowait postinstall skipifsilent
+
 

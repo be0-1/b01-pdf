@@ -159,7 +159,7 @@ public partial class MainWindow
         }
         content.Children.Add(ActionButton("Restore Default Shortcuts", () => { foreach (var entry in DefaultShortcuts) editors[entry.Key].Text = entry.Value; }));
         Label("Updates");
-        content.Children.Add(new TextBlock { Text = "B01PDF 2.0.00", Margin = new Thickness(0, 0, 0, 6) });
+        content.Children.Add(new TextBlock { Text = "B01PDF 2.0.01", Margin = new Thickness(0, 0, 0, 6) });
         content.Children.Add(ActionButton("Check for Updates", () =>
         {
 
@@ -234,6 +234,7 @@ public partial class MainWindow
         return false;
     }
 
+    private string[]? verificationImageFiles;
     private void EditorClick(object s, RoutedEventArgs e)
     {
         if (document == null) { Ask("B01PDF", L("Open a PDF first."), "OK"); return; }
@@ -294,6 +295,7 @@ public partial class MainWindow
         dock.Children.Add(editorGrid);
 
         int selected = current;
+        CancellationTokenSource? imageImport = null;
         var realized = new HashSet<Button>();
         Point dragOrigin = new();
         const string dragFormat = "B01PDF.Editor.PageIndex";
@@ -318,6 +320,7 @@ public partial class MainWindow
         }
         void Reload()
         {
+            if (imageImport != null) return;
             double width = slider.Value;
             int columns = Math.Max(1, (int)((Math.Max(300, rows.ActualWidth) - 12) / (width + 18)));
             var card = new FrameworkElementFactory(typeof(Button));
@@ -444,6 +447,50 @@ public partial class MainWindow
         }
         controls.Children.Add(ActionButton("Add blank", () => Run(() => AddClick(this, new RoutedEventArgs()))));
         controls.Children.Add(ActionButton("Import PDF", () => Run(() => ImportClick(this, new RoutedEventArgs()))));
+        var imageStatus = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(5, 0, 0, 0) };
+        controls.Children.Add(ActionButton("Add images", async () =>
+        {
+            if (imageImport != null) return;
+            string[] files;
+            if (verificationImageFiles != null) files = verificationImageFiles;
+            else
+            {
+                var chooser = new Microsoft.Win32.OpenFileDialog { Filter = L("Image files") + " (*.jpg, *.jpeg, *.png)|*.jpg;*.jpeg;*.png", Multiselect = true, CheckFileExists = true };
+                if (chooser.ShowDialog(window) != true) return;
+                files = chooser.FileNames;
+            }
+            int insertAt = Math.Clamp(selected + 1, 0, pages.Length);
+            using var cancellation = new CancellationTokenSource();
+            imageImport = cancellation;
+            controls.IsEnabled = false;
+            rows.IsEnabled = false;
+            footer.IsEnabled = false;
+            resizeTimer.Stop();
+            sidebarTimer.Stop();
+            CancelRenders();
+            window.Focus();
+            imageStatus.Text = $"{L("Adding images")} 0/{files.Length} · {L("ESC to cancel")}";
+            var progress = new Progress<int>(count => { if (imageImport == cancellation) imageStatus.Text = $"{L("Adding images")} {count}/{files.Length} · {L("ESC to cancel")}"; });
+            try
+            {
+                await Task.Run(() => working.InsertImages(insertAt, files, cancellation.Token, progress));
+                dirty = true;
+                current = selected = insertAt;
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { Error(new IOException(L("Image import failed") + ": " + ex.Message, ex)); }
+            finally
+            {
+                imageImport = null;
+                controls.IsEnabled = rows.IsEnabled = footer.IsEnabled = true;
+                imageStatus.Text = "";
+                ResetPages();
+                Reload();
+            }
+        }));
+        window.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && imageImport != null) { imageImport.Cancel(); e.Handled = true; } };
+        window.Closing += (_, e) => { if (imageImport != null) { imageImport.Cancel(); e.Cancel = true; } };
+        controls.Children.Add(imageStatus);
         controls.Children.Add(ActionButton("Delete", () => Run(() => DeleteClick(this, new RoutedEventArgs()))));
         controls.Children.Add(ActionButton("↑ Move up", () => Run(() =>
         {
@@ -665,6 +712,31 @@ public partial class MainWindow
             ClickButton(dialog, "확인");
         });
         if (preferences.Korean || !Equals(SettingsButton.Content, "Settings")) throw new InvalidOperationException("English language switch failed.");
+        verificationImageFiles = [
+            Path.Combine(Path.GetDirectoryName(file)!, "image-page-test.png"),
+            Path.Combine(Path.GetDirectoryName(file)!, "image-page-test.jpg")
+        ];
+        CheckDialog(() => EditorClick(this, new RoutedEventArgs()), "PDF Editor", dialog =>
+        {
+            ClickButton(dialog, "Add images");
+            var waiting = new System.Windows.Threading.DispatcherFrame();
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            timer.Tick += (_, _) =>
+            {
+                if (Elements<Button>(dialog).Any(button => Equals(button.Content, "Add images") && button.IsEnabled) || DateTime.UtcNow > deadline)
+                {
+                    timer.Stop();
+                    waiting.Continue = false;
+                }
+            };
+            timer.Start();
+            System.Windows.Threading.Dispatcher.PushFrame(waiting);
+            if (pages.Length != 4 || !dirty) throw new InvalidOperationException("Image import through editor did not create both pages.");
+            ClickButton(dialog, "Cancel");
+        });
+        verificationImageFiles = null;
+        if (document.Count != 2 || dirty) throw new InvalidOperationException("Image editor cancel changed the original.");
         CheckDialog(() => EditorClick(this, new RoutedEventArgs()), "PDF Editor", dialog =>
         {
             var slider = Elements<Slider>(dialog).Single();
@@ -729,6 +801,9 @@ public partial class MainWindow
         return result;
     }
 }
+
+
+
 
 
 

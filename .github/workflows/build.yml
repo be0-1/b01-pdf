@@ -49,7 +49,7 @@ jobs:
           $p = Start-Process -FilePath "wpf/dist/installer/B01PDF-Setup.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-" -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "Installation failed: $($p.ExitCode)" }
           $entry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{D9766A7B-123B-426D-8E04-108F11816A65}_is1'
-          if ($entry.DisplayVersion -ne "2.0.00") { throw "Incorrect installed version: $($entry.DisplayVersion)" }
+          if ($entry.DisplayVersion -ne "2.0.01") { throw "Incorrect installed version: $($entry.DisplayVersion)" }
           $installed = Join-Path $env:ProgramFiles "B01PDF\B01PDF.exe"
           if (-not (Test-Path $installed)) { throw "Installed executable missing" }
           $check = Join-Path $env:RUNNER_TEMP "B01PDF-installed"
@@ -64,7 +64,7 @@ jobs:
         run: |
           $release = "wpf/dist/release"
           New-Item -ItemType Directory -Force $release | Out-Null
-          $version = "2.0.00"
+          $version = "2.0.01"
           if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$version") { throw "Tag and installer version differ" }
           Copy-Item "wpf/dist/installer/B01PDF-Setup.exe" "$release/B01PDF-$version-Windows-Setup.exe"
           Compress-Archive -Path "wpf/dist/installer/B01PDF-Setup.exe" -DestinationPath "$release/B01PDF-$version-Windows-Setup.zip" -CompressionLevel Optimal
@@ -96,7 +96,8 @@ jobs:
         working-directory: release
         run: |
           sha256sum -c SHA256SUMS.txt
-          unzip -t "B01PDF-2.0.00-Windows-Setup.zip"
+          unzip -t "B01PDF-2.0.01-Windows-Setup.zip"
       - name: Publish GitHub release
         run: |
-          gh release create "${{ github.ref_name }}" release/* --verify-tag --title "B01PDF 2.0.00" --notes-file wpf/RELEASE_NOTES.md --latest
+          gh release create "${{ github.ref_name }}" release/* --verify-tag --title "B01PDF 2.0.01" --notes-file wpf/RELEASE_NOTES.md --latest
+
