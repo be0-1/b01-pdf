@@ -1,0 +1,267 @@
+<Window x:Class="B01PDF.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+    Title="B01PDF" Width="1100" Height="850" MinWidth="900" MinHeight="500" FontFamily="Malgun Gothic" FontSize="12"
+    WindowStyle="None" ResizeMode="CanResize" AllowDrop="True" Drop="OnDrop" PreviewKeyDown="OnKey" Closing="OnClosing" Loaded="OnLoaded">
+    <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight="32" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/></shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <SolidColorBrush x:Key="Panel" Color="#252731"/>
+        <SolidColorBrush x:Key="Canvas" Color="#191B22"/>
+        <SolidColorBrush x:Key="Text" Color="#E1E3EE"/>
+        <SolidColorBrush x:Key="Input" Color="#323540"/>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="9,6"/>
+            <Setter Property="Margin" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#5468E7"/><Setter Property="Foreground" Value="White"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="TextBox"><Setter Property="CaretBrush" Value="{DynamicResource Text}"/><Setter Property="SelectionBrush" Value="#5468E7"/><Setter Property="Background" Value="{DynamicResource Input}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="BorderBrush" Value="{DynamicResource Border}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="7,5"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+        <Style TargetType="ListBox"><Setter Property="Background" Value="{DynamicResource Canvas}"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="ScrollViewer.CanContentScroll" Value="True"/><Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/><Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/></Style>
+
+        <SolidColorBrush x:Key="Border" Color="#444857"/>
+        <SolidColorBrush x:Key="ScrollThumb" Color="#666B7B"/>
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="9"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="{TemplateBinding Background}">
+                            <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton><RepeatButton x:Name="PageDecrease" Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton><RepeatButton x:Name="PageIncrease" Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Margin="1,0">
+                                        <Thumb.Template><ControlTemplate TargetType="Thumb">
+                                            <Border x:Name="ThumbShape" Background="{DynamicResource ScrollThumb}" CornerRadius="4"/>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ThumbShape" Property="Background" Value="#9399AC"/></Trigger>
+                                                <Trigger Property="IsDragging" Value="True"><Setter TargetName="ThumbShape" Property="Background" Value="#5468E7"/></Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate></Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Orientation" Value="Horizontal">
+                                <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/><Setter TargetName="PageDecrease" Property="Command" Value="ScrollBar.PageLeftCommand"/><Setter TargetName="PageIncrease" Property="Command" Value="ScrollBar.PageRightCommand"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers><Trigger Property="Orientation" Value="Horizontal"><Setter Property="Height" Value="9"/><Setter Property="Width" Value="Auto"/></Trigger></Style.Triggers>
+        </Style>
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="Padding" Value="9,6"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="ComboBoxItem">
+                    <Border x:Name="ItemBorder" Background="Transparent" Padding="{TemplateBinding Padding}" CornerRadius="3">
+                        <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="#5468E7"/><Setter Property="Foreground" Value="White"/></Trigger>
+                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="ItemBorder" Property="Background" Value="#5468E7"/><Setter Property="Foreground" Value="White"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="Background" Value="{DynamicResource Input}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="MinHeight" Value="28"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="ComboBox">
+                    <Grid>
+                        <ToggleButton x:Name="Toggle" Focusable="False" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" ClickMode="Press">
+                            <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+                                <Border x:Name="ComboBorder" Background="{DynamicResource Input}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="3">
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="20"/></Grid.ColumnDefinitions>
+                                        <Path Grid.Column="1" Width="8" Height="5" Fill="{DynamicResource Text}" Data="M 0 0 L 8 0 L 4 5 Z" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </Border>
+                                <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ComboBorder" Property="BorderBrush" Value="#5468E7"/></Trigger></ControlTemplate.Triggers>
+                            </ControlTemplate></ToggleButton.Template>
+                        </ToggleButton>
+                        <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,23,0" IsHitTestVisible="False"/>
+                        <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="None">
+                            <Border Background="{DynamicResource Input}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="4" Padding="3" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="2"/>
+            <Setter Property="Margin" Value="3,4"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="SelectionBorder" BorderBrush="Transparent" BorderThickness="1" Background="Transparent" CornerRadius="3" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SelectionBorder" Property="BorderBrush" Value="{DynamicResource Border}"/></Trigger>
+                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="SelectionBorder" Property="BorderBrush" Value="#5468E7"/><Setter TargetName="SelectionBorder" Property="Background" Value="#245468E7"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+                <StackPanel Orientation="Horizontal">
+                    <Border x:Name="Box" Width="16" Height="16" CornerRadius="3" Background="{DynamicResource Input}" BorderBrush="{DynamicResource Border}" BorderThickness="1">
+                        <Path x:Name="Check" Visibility="Collapsed" Data="M 3 7 L 6 10 L 12 4" Stroke="White" StrokeThickness="2"/>
+                    </Border>
+                    <ContentPresenter Margin="7,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="Background" Value="#5468E7"/><Setter TargetName="Check" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style TargetType="ContextMenu">
+            <Setter Property="Background" Value="{DynamicResource Panel}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="4"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ContextMenu">
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="4">
+                    <ItemsPresenter/>
+                </Border>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style TargetType="MenuItem">
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
+                <Border x:Name="MenuBackground" Padding="{TemplateBinding Padding}" Background="Transparent" CornerRadius="3">
+                    <ContentPresenter ContentSource="Header"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="MenuBackground" Property="Background" Value="#5468E7"/><Setter Property="Foreground" Value="White"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style TargetType="Slider">
+            <Setter Property="Foreground" Value="#5468E7"/>
+            <Setter Property="Background" Value="{DynamicResource Border}"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
+                <Grid>
+                    <Border Background="{TemplateBinding Background}" Height="4" CornerRadius="2" VerticalAlignment="Center"/>
+                    <Track x:Name="PART_Track" VerticalAlignment="Center">
+                        <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Background="Transparent" BorderThickness="0" Opacity="0"/></Track.DecreaseRepeatButton>
+                        <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Background="Transparent" BorderThickness="0" Opacity="0"/></Track.IncreaseRepeatButton>
+                        <Track.Thumb><Thumb Width="15" Height="15"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="#5468E7"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+                    </Track>
+                </Grid>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+    </Window.Resources>
+    <DockPanel Background="{DynamicResource Canvas}" TextElement.Foreground="{DynamicResource Text}">
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Height="33">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button x:Name="MinimizeButton" Width="46" Height="32" Margin="0" Padding="0" Click="MinimizeClick" ToolTip="Minimize"><Path Width="12" Height="12" Data="M 0 6 L 12 6" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.25" Stretch="None" HorizontalAlignment="Center" VerticalAlignment="Center"/></Button>
+                    <Button x:Name="MaximizeButton" Width="46" Height="32" Margin="0" Padding="0" Click="MaximizeClick" ToolTip="Maximize"><Path x:Name="MaximizeIcon" Width="12" Height="12" Data="M 1 1 H 11 V 11 H 1 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.25" Stretch="None"/></Button>
+                    <Button x:Name="CloseButton" Width="46" Height="32" Margin="0" Padding="0" Click="CloseClick" ToolTip="Close"><Path Width="14" Height="14" Data="M 1 1 L 13 13 M 13 1 L 1 13" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.5" Stretch="None"/></Button>
+                </StackPanel>
+                <TextBlock x:Name="AppTitle" Text="B01PDF" TextTrimming="CharacterEllipsis" Margin="12,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="6,4">
+            <Grid x:Name="Toolbar">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                    <Button x:Name="SidebarButton" Width="34" Height="32" Padding="7" Click="SidebarClick" ToolTip="Sidebar (F9)"><Path Width="18" Height="18" Data="M 2 3 H 16 V 15 H 2 Z M 7 3 V 15" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" Stretch="None"/></Button>
+                    <Button x:Name="OpenButton" Width="34" Height="32" Padding="7" Click="OpenClick" ToolTip="Open (Ctrl+O)"><Path Width="18" Height="18" Data="M 2 4 H 7 L 9 6 H 16 V 15 H 2 Z M 2 8 H 16" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" StrokeLineJoin="Round" Stretch="None"/></Button>
+                    <Button x:Name="SaveButton" Width="34" Height="32" Padding="7" Click="SaveCurrentClick" ToolTip="Save (Ctrl+S)"><Path Width="18" Height="18" Data="M 3 2 H 13 L 16 5 V 16 H 3 Z M 6 2 V 7 H 12 V 2 M 6 16 V 11 H 13 V 16" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" StrokeLineJoin="Round" Stretch="None"/></Button>
+<Button x:Name="SaveAsButton" Width="34" Height="32" Padding="7" Click="SaveClick" ToolTip="Save As (Ctrl+Shift+S)"><Path Width="18" Height="18" Data="M 3 2 H 13 L 16 5 V 8 M 3 2 V 16 H 8 M 6 2 V 7 H 12 V 2 M 6 16 V 11 H 8 M 10 14 L 14 10 L 16 12 L 12 16 L 9 17 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" StrokeLineJoin="Round" Stretch="None"/></Button>
+                    <Button x:Name="PrintButton" Width="34" Height="32" Padding="7" Click="PrintClick" ToolTip="Print (Ctrl+P)"><Path Width="18" Height="18" Data="M 5 6 V 2 H 13 V 6 M 5 13 H 2 V 6 H 16 V 13 H 13 M 5 10 H 13 V 16 H 5 Z M 13 8 H 14" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.4" StrokeLineJoin="Round" Stretch="None"/></Button>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Button x:Name="PreviousButton" Width="30" Height="32" Padding="0" Click="PreviousClick" ToolTip="Previous page"><Path Width="10" Height="14" Data="M 8 2 L 3 7 L 8 12" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Stretch="None" VerticalAlignment="Center"/></Button>
+                    <TextBox x:Name="PageInput" TextAlignment="Center" Width="38" Text="1" KeyDown="PageInputKey"/>
+                    <TextBlock x:Name="Total" Text="/ 0" VerticalAlignment="Center" Margin="4,0"/>
+                    <Button x:Name="NextButton" Width="30" Height="32" Padding="0" Click="NextClick" ToolTip="Next page"><Path Width="10" Height="14" Data="M 2 2 L 7 7 L 2 12" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Stretch="None" VerticalAlignment="Center"/></Button>
+                    <Button Width="30" Height="32" Padding="0" Click="ZoomOutClick"><Path Width="14" Height="14" Data="M 2 7 H 12" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Button>
+                    <TextBox x:Name="ZoomInput" TextAlignment="Center" Width="52" Text="100%" KeyDown="ZoomInputKey"/>
+                    <Button Width="30" Height="32" Padding="0" Click="ZoomInClick"><Path Width="14" Height="14" Data="M 2 7 H 12 M 7 2 V 12" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Button>
+                    <Button Content="100%" Click="ActualClick"/>
+                    <Button x:Name="FitWidth" Content="Fit Width" Click="FitWidthClick"/>
+                    <Button x:Name="FitPage" Content="Fit Page" Click="FitPageClick"/>
+                    <ComboBox x:Name="Mode" Margin="8,0,0,0" Width="86" SelectedIndex="0" SelectionChanged="ModeChanged" VerticalContentAlignment="Center">
+                        <ComboBoxItem Content="1 Page"/><ComboBoxItem Content="2 Pages"/><ComboBoxItem Content="Scroll"/>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button x:Name="EditorButton" Content="PDF Editor" Click="EditorClick"/>
+                    <Button x:Name="SettingsButton" Content="Settings" Click="SettingsClick" ToolTip="Ctrl+,"/>
+                </StackPanel>
+            </Grid>
+        </Border>        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Panel}" Padding="7,4">
+            <DockPanel LastChildFill="True">
+                <StackPanel x:Name="OperationPanel" Focusable="True" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="Collapsed" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="OperationText" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <ProgressBar x:Name="OperationBar" Width="115" Height="6" Minimum="0" Maximum="100" Background="{DynamicResource Border}" Foreground="#5468E7" BorderThickness="0" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock x:Name="Status" Text="Open or drop a PDF to begin." TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Border>
+        <Grid x:Name="WorkArea">
+            <Grid.ColumnDefinitions><ColumnDefinition x:Name="SideColumn" Width="190" MinWidth="0" MaxWidth="620"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <DockPanel x:Name="Sidebar" Background="{DynamicResource Panel}" SizeChanged="SidebarSizeChanged">
+                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="9,5">
+                    <Slider x:Name="SidebarThumbnailSlider" Minimum="65" Maximum="210" Value="150" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="SidebarThumbnailSizeChanged" ToolTip="Thumbnail size"/>
+                </Border>
+                <ListBox x:Name="Thumbnails" Padding="8,0" VirtualizingPanel.VirtualizationMode="Standard" Background="{DynamicResource Panel}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+            </DockPanel>
+            <GridSplitter x:Name="SidebarSplitter" Width="4" HorizontalAlignment="Right" Background="{DynamicResource Input}"/>            <Grid Grid.Column="1" x:Name="Viewer" Background="{DynamicResource Canvas}" SizeChanged="ViewerChanged" ContextMenuOpening="ViewerMenuOpening">
+                <Grid.ContextMenu><ContextMenu><MenuItem x:Name="NotesButton" Header="Notes" Click="NotesClick"/></ContextMenu></Grid.ContextMenu>
+                <ScrollViewer x:Name="SingleScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" PreviewMouseWheel="ViewerWheel">
+                    <StackPanel x:Name="Spread" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10"/>
+                </ScrollViewer>
+                <ListBox x:Name="Continuous" Visibility="Collapsed" ScrollViewer.HorizontalScrollBarVisibility="Auto" SelectionChanged="ContinuousChanged" PreviewMouseWheel="ViewerWheel">
+                    <ListBox.ItemTemplate><DataTemplate><Image Margin="8" Stretch="Uniform" Loaded="PageLoaded" DataContextChanged="PageChanged" Unloaded="ImageUnloaded"/></DataTemplate></ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="Empty" Text="Double-click or drop a PDF" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" MouseLeftButtonDown="EmptyClick"/>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>
+
+
+
+
+
+
+
+
+
+
+
+
+

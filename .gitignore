@@ -7,3 +7,9 @@ dist/
 notices/
 settings.ini
 settings.ini.lock
+# WPF generated files
+wpf/src/bin/
+wpf/src/obj/
+wpf/pdfium/
+wpf/dist/
+wpf/verification/

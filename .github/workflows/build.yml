@@ -1,193 +1,102 @@
 name: Windows installer
+
 on:
+  push:
+    tags:
+      - 'v2.*'
   workflow_dispatch:
-    inputs:
-      publish_release:
-        description: 'Publish the tested installer to GitHub Releases'
-        required: false
-        type: boolean
-        default: false
+
 permissions:
   contents: read
-  actions: read
-concurrency:
-  group: b01pdf-windows-${{ github.ref }}
-  cancel-in-progress: true
+
 jobs:
-  supersede:
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-      contents: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - name: Cancel older builds before publication
-        run: |
-          gh run list --workflow build.yml --branch main --limit 20 --json databaseId,headSha,status --jq '.[] | select(.status != "completed") | [.databaseId, .headSha] | @tsv' > runs.tsv
-          while read -r run_id run_sha; do
-            if [ "$run_sha" != "$GITHUB_SHA" ]; then gh run cancel "$run_id" || true; fi
-          done < runs.tsv
   windows:
-    needs: supersede
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-dotnet@v4
         with:
-          python-version: '3.12'
-          cache: pip
-      - name: Install dependencies
-        run: python -m pip install -r requirements.txt pyinstaller==6.19.0
-      - name: Test PDF rendering and viewer behavior
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: python -m unittest discover -s tests -v
-      - name: Verify Malgun Gothic with the Windows font renderer
-        env:
-          QT_QPA_PLATFORM: windows
-        run: python -c "from PySide6.QtWidgets import QApplication; from PySide6.QtGui import QFontInfo; from app import configure_application_font; app = QApplication([]); configure_application_font(app); family = QFontInfo(app.font()).family(); print('Resolved UI font:', family); assert family == 'Malgun Gothic', family"
-      - name: Collect upstream license notices
-        run: python tools/prepare_notices.py
-      - name: Build application
-        run: python -m PyInstaller --noconfirm --clean --windowed --onedir --name B01PDF --icon assets/B01PDF.ico --add-data "assets;assets" --add-data "THIRD_PARTY.md;." --add-data "LICENSE;." --add-data "notices;notices" --copy-metadata Pillow app.py
-      - name: Smoke test packaged executable
+          dotnet-version: '10.0.x'
+      - name: Download and verify PDFium
+        shell: pwsh
+        run: ./wpf/scripts/prepare-pdfium.ps1
+      - name: Publish Windows x64 application
+        shell: pwsh
+        run: dotnet publish wpf/src/B01PDF.csproj -c Release -o wpf/dist/B01PDF
+      - name: Test published application
         shell: pwsh
         run: |
-          $process = Start-Process -FilePath "dist/B01PDF/B01PDF.exe" -ArgumentList "--smoke-test" -PassThru
-          if (-not $process.WaitForExit(30000)) { $process.Kill(); throw "Application startup timed out" }
-          if ($process.ExitCode -ne 0) { throw "Packaged application failed with exit code $($process.ExitCode)" }
-          Remove-Item "dist/B01PDF/settings.ini" -ErrorAction SilentlyContinue
+          $checks = Join-Path $env:RUNNER_TEMP "B01PDF-checks"
+          New-Item -ItemType Directory -Force $checks | Out-Null
+          $report = Join-Path $checks "result.txt"
+          $p = Start-Process -FilePath "wpf/dist/B01PDF/B01PDF.exe" -ArgumentList @("--self-test", ('"' + $report + '"')) -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "Packaged application test timed out" }
+          if (Test-Path $report) { Get-Content $report }
+          if ($p.ExitCode -ne 0) { throw "Packaged application test failed: $($p.ExitCode)" }
       - name: Build installer
         shell: pwsh
         run: |
           $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $compiler)) {
+            choco install innosetup -y --no-progress
+          }
           if (-not (Test-Path $compiler)) { throw "Inno Setup 6 is missing" }
-          & $compiler installer/B01PDF.iss
+          & $compiler wpf/installer/B01PDF.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Verify Program Files installation and startup
+      - name: Install and test installer
         shell: pwsh
         run: |
-          $installer = Start-Process -FilePath "dist/installer/B01PDF-Setup.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-" -PassThru -Wait
-          if ($installer.ExitCode -ne 0) { throw "Installation failed with exit code $($installer.ExitCode)" }
+          $p = Start-Process -FilePath "wpf/dist/installer/B01PDF-Setup.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Installation failed: $($p.ExitCode)" }
           $entry = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{D9766A7B-123B-426D-8E04-108F11816A65}_is1'
-          if ($entry.DisplayName -ne "B01PDF") { throw "Unexpected installed display name: $($entry.DisplayName)" }
-          if ($entry.DisplayVersion -ne "1.52.0") { throw "Unexpected installed version: $($entry.DisplayVersion)" }
-          $executable = Join-Path $env:ProgramFiles "B01PDF/B01PDF.exe"
-          if (-not (Test-Path $executable)) { throw "The default Program Files installation is missing" }
-          python tools/verify_installed_settings.py seed
-          if ($LASTEXITCODE -ne 0) { throw "Could not seed legacy settings" }
-          $process = Start-Process -FilePath $executable -ArgumentList "--smoke-test" -PassThru
-          if (-not $process.WaitForExit(30000)) { $process.Kill(); throw "Installed application startup timed out" }
-          if ($process.ExitCode -ne 0) { throw "Installed application failed" }
-          $oldFont = Join-Path (Split-Path $executable) "_internal/assets/fonts/Pretendard-Regular.otf"
-          if (Test-Path $oldFont) { throw "Obsolete Pretendard font is still installed" }
-          python tools/verify_installed_settings.py verify (Split-Path $executable)
-          if ($LASTEXITCODE -ne 0) { throw "Settings migration failed" }
-      - name: Verify settings writes without administrator privileges
+          if ($entry.DisplayVersion -ne "2.0.00") { throw "Incorrect installed version: $($entry.DisplayVersion)" }
+          $installed = Join-Path $env:ProgramFiles "B01PDF\B01PDF.exe"
+          if (-not (Test-Path $installed)) { throw "Installed executable missing" }
+          $check = Join-Path $env:RUNNER_TEMP "B01PDF-installed"
+          New-Item -ItemType Directory -Force $check | Out-Null
+          $report = Join-Path $check "result.txt"
+          $p = Start-Process -FilePath $installed -ArgumentList @("--self-test", ('"' + $report + '"')) -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "Installed application test timed out" }
+          if (Test-Path $report) { Get-Content $report }
+          if ($p.ExitCode -ne 0) { throw "Installed application test failed: $($p.ExitCode)" }
+      - name: Package release
         shell: pwsh
         run: |
-          $password = ConvertTo-SecureString (([guid]::NewGuid().ToString("N")) + "aA1!") -AsPlainText -Force
-          New-LocalUser -Name "B01PDF_ci" -Password $password | Out-Null
-          $users = Get-LocalGroup -SID "S-1-5-32-545"
-          Add-LocalGroupMember -Group $users.Name -Member "B01PDF_ci"
-          $credential = [pscredential]::new("$env:COMPUTERNAME\B01PDF_ci", $password)
-          $folder = Join-Path $env:ProgramFiles "B01PDF"
-          $checks = Join-Path $env:PUBLIC "B01PDF-ci"
-          New-Item -ItemType Directory -Path $checks | Out-Null
-          Copy-Item "tools/verify_installed_settings.py" (Join-Path $checks "verify.py")
-          Copy-Item "settings_store.py" $checks
-          & icacls $checks /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
-          $previousTemp = $env:TEMP
-          $previousTmp = $env:TMP
-          $env:TEMP = $checks
-          $env:TMP = $checks
-          $script = Join-Path $checks "verify.py"
-          $python = (Get-Command python).Source
-          $process = Start-Process -FilePath $python -ArgumentList "`"$script`" standard `"$folder`"" -Credential $credential -WorkingDirectory $checks -RedirectStandardOutput (Join-Path $checks "stdout.txt") -RedirectStandardError (Join-Path $checks "stderr.txt") -PassThru
-          $null = $process.Handle
-          if (-not $process.WaitForExit(30000)) { $process.Kill(); throw "Standard user settings test timed out" }
-          $process.Refresh()
-          Get-Content (Join-Path $checks "stdout.txt")
-          Get-Content (Join-Path $checks "stderr.txt")
-          if ($process.ExitCode -ne 0) { throw "Standard user settings test failed: $($process.ExitCode)" }
-          $process = Start-Process -FilePath (Join-Path $folder "B01PDF.exe") -ArgumentList "--smoke-test" -Credential $credential -WorkingDirectory $env:PUBLIC -PassThru
-          $null = $process.Handle
-          if (-not $process.WaitForExit(30000)) { $process.Kill(); throw "Standard user startup timed out" }
-          $process.Refresh()
-          if ($process.ExitCode -ne 0) { throw "Standard user startup failed" }
-          $env:TEMP = $previousTemp
-          $env:TMP = $previousTmp
-          Remove-LocalUser -Name "B01PDF_ci"
-      - name: Verify update installer self-cleanup
-        shell: pwsh
-        run: |
-          $folder = Join-Path $env:TEMP ("B01PDF-update-" + [guid]::NewGuid().ToString("N"))
-          New-Item -ItemType Directory -Path $folder | Out-Null
-          $exe = Join-Path $folder "B01PDF-Setup.exe"
-          Copy-Item "dist/installer/B01PDF-Setup.exe" $exe
-          $settings = Join-Path $env:ProgramFiles "B01PDF/settings.ini"
-          $before = (Get-FileHash $settings).Hash
-          $oldFonts = Join-Path $env:ProgramFiles "B01PDF/_internal/assets/fonts"
-          New-Item -ItemType Directory -Path $oldFonts -Force | Out-Null
-          Set-Content (Join-Path $oldFonts "Pretendard-Regular.otf") "obsolete font"
-          Set-Content (Join-Path $oldFonts "LICENSE.txt") "obsolete font license"
-          $process = Start-Process -FilePath $exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-" -PassThru -Wait
-          if ($process.ExitCode -ne 0) { throw "Update installation failed" }
-          for ($i = 0; $i -lt 30 -and (Test-Path $folder); $i++) { Start-Sleep -Seconds 1 }
-          if (Test-Path $folder) { throw "Update installer temporary folder was not removed" }
-          if (Test-Path $oldFonts) { throw "Update installer did not remove obsolete Pretendard files" }
-          if ((Get-FileHash $settings).Hash -ne $before) { throw "Update installation overwrote existing settings" }
+          $release = "wpf/dist/release"
+          New-Item -ItemType Directory -Force $release | Out-Null
+          $version = "2.0.00"
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$version") { throw "Tag and installer version differ" }
+          Copy-Item "wpf/dist/installer/B01PDF-Setup.exe" "$release/B01PDF-$version-Windows-Setup.exe"
+          Compress-Archive -Path "wpf/dist/installer/B01PDF-Setup.exe" -DestinationPath "$release/B01PDF-$version-Windows-Setup.zip" -CompressionLevel Optimal
+          Get-ChildItem $release -File | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
+          } | Set-Content "$release/SHA256SUMS.txt" -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: B01PDF-Windows-Setup
-          path: dist/installer/B01PDF-Setup.exe
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        with:
-          name: B01PDF-Windows-Portable
-          path: dist/B01PDF/
+          path: wpf/dist/release/
           if-no-files-found: error
 
   release:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+    if: startsWith(github.ref, 'refs/tags/v2.')
     needs: windows
+    runs-on: ubuntu-latest
     permissions:
       contents: write
-      actions: read
-    runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: B01PDF-Windows-Setup
-          path: installer
-      - name: Publish tested installer as version 1.52
-        shell: bash
+          path: release
+      - name: Verify installer package
+        working-directory: release
         run: |
-          test -s installer/B01PDF-Setup.exe
-          cd installer
-          zip -9 ../B01PDF-1.52-Windows-Setup.zip B01PDF-Setup.exe
-          cd ..
-          unzip -t B01PDF-1.52-Windows-Setup.zip
-          cat > notes.md <<'EOF'
-          Version 1.52 for Windows.
-
-          - Fix the theme button's separate bottom border and uneven alignment.
-          - Use a single shared toolbar border with a centered 32px theme button.
-          - Match all toolbar text and icon buttons to the same 32px height.
-          - Keep the theme button at the right edge when resizing or switching themes.
-          - Preserve Malgun Gothic typography and existing settings.
-
-          Extract B01PDF-1.52-Windows-Setup.zip and run B01PDF-Setup.exe, or update through Settings > Check for Updates. User preferences are preserved.
-          EOF
-          if gh release view v1.52 >/dev/null 2>&1; then
-            gh api --method PATCH "repos/$GH_REPO/git/refs/tags/v1.52" -f sha="$GITHUB_SHA" -F force=true
-            gh release upload v1.52 B01PDF-1.52-Windows-Setup.zip --clobber
-            gh release edit v1.52 --target "$GITHUB_SHA" --title "Version 1.52" --notes-file notes.md --latest
-            exit 0
-          fi
-          gh release create v1.52 B01PDF-1.52-Windows-Setup.zip --target "$GITHUB_SHA" --title "Version 1.52" --notes-file notes.md --latest
+          sha256sum -c SHA256SUMS.txt
+          unzip -t "B01PDF-2.0.00-Windows-Setup.zip"
+      - name: Publish GitHub release
+        run: |
+          gh release create "${{ github.ref_name }}" release/* --verify-tag --title "B01PDF 2.0.00" --notes-file wpf/RELEASE_NOTES.md --latest

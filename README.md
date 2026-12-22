@@ -1,101 +1,99 @@
 # B01PDF
 
-A minimal Windows desktop PDF viewer focused on comfortable reading, simple navigation, and flexible view controls.
+**B01PDF**는 Windows용 PDF 뷰어 및 페이지 편집 프로그램입니다. C#·WPF로 개발했으며 PDFium 엔진을 사용합니다.
 
-[Download the latest version](https://github.com/BE0X01/b01-pdf/releases/latest) · [All releases](https://github.com/BE0X01/b01-pdf/releases) · [Report an issue](https://github.com/BE0X01/b01-pdf/issues)
+[최신 버전 다운로드](https://github.com/be0-1/b01-pdf/releases/latest) · [전체 릴리스](https://github.com/be0-1/b01-pdf/releases) · [문제 신고](https://github.com/be0-1/b01-pdf/issues)
 
-## Preview
+## 실행 화면
 
-![B01PDF dark theme with PDF page and thumbnail sidebar](assets/preview.png)
+![B01PDF 실행 화면](assets/preview.png)
 
-## Installation
+## 설치
 
-1. Download `B01PDF-<version>-Windows-Setup.zip` from the latest release.
-2. Extract the ZIP and run `B01PDF-Setup.exe`.
-3. Launch B01PDF and select the folder icon (`Open`), or drag a PDF into the window.
+1. [최신 릴리스](https://github.com/be0-1/b01-pdf/releases/latest)에서 Windows 설치 파일을 다운로드합니다.
+2. ZIP 파일을 압축 해제한 뒤 `B01PDF-Setup.exe`를 실행합니다.
+3. 설치 후 B01PDF를 실행하고 PDF 파일을 열거나 창에 끌어 놓습니다.
 
-Python is not required. The default installation directory is `Program Files\B01PDF`. Installation requires administrator permission. All application text is in English.
+Windows 10/11 64비트용입니다. .NET 런타임과 PDFium을 프로그램에 포함하여 별도 런타임 설치가 필요하지 않습니다. 기본 설치 위치는 `C:\Program Files\B01PDF`이며 설치에는 관리자 권한이 필요합니다.
 
-## Features
+## 주요 기능
 
-| Feature | Description |
-| --- | --- |
-| Fit modes | `Fit Width` and `Fit Page` have active button indicators and automatically adjust when the window resizes. |
-| Zoom | Restore 100%, use preset zoom steps, or adjust with Ctrl+mouse wheel. Manual zoom exits the active fit mode. |
-| View modes | Choose `1 Page`, `2 Pages`, or continuous `Scroll`. Two-page view displays pairs such as 1-2 and 3-4. |
-| Thumbnail sidebar | Navigate using page previews. Thumbnails scale with the sidebar width; the far-left sidebar icon toggles its visibility (outline when hidden, filled when visible). |
-| Typography | Malgun Gothic throughout the interface, using the font installed with Windows. |
-| Scrollbars | Slim, rounded handles with flat tracks in both themes. |
-| Themes | Click the single moon/sun button at the far right to toggle between dark and light themes. |
-| Image filters | Select `Original` or `Sharp` in Settings. Filters affect the display without modifying the PDF. |
-| Saved preferences | Zoom, fit mode, view mode, theme, sidebar visibility, filter, and shortcuts are saved globally. |
-| Reading position | Optionally remember the last page and scroll position for each file. |
-| File opening | Supports password-protected PDFs, drag and drop, command-line file opening, and double-clicking the empty viewer to open a PDF. |
+### PDF 열람
 
-The sidebar width has a 160px minimum. Its maximum is the smaller of 20% of the window width and 220px: an 800px window allows 160px, and a 1500px window allows 220px. The window has an 800px minimum width.
+- 한 페이지, 두 페이지, 연속 스크롤 보기
+- 페이지 맞춤, 너비 맞춤, 확대·축소
+- 창 크기 변경 시 기존 이미지로 즉시 크기를 조절하고 이후 고해상도 렌더링
+- 썸네일 사이드바 및 크기 조절, 사이드바 너비에 따른 최대 2열 보기
+- 암호가 설정된 PDF 열기
+- 파일 끌어 놓기와 명령줄 파일 열기
+- 다크·라이트 테마와 한국어·영어 지원
+- 원본과 선명하게 보기 필터, 마지막 열람 위치 기억
 
-## Navigation and Panning 
+### PDF 편집
 
-- In single-page and two-page views, the mouse wheel scrolls an oversized page vertically. At the bottom, another downward wheel step advances. At the top, an upward step returns to the bottom of the previous page.
-- Two-page view advances or returns by one pair of pages.
-- `Shift+mouse wheel` scrolls horizontally without changing pages.
-- Drag with the left mouse button to pan an enlarged page.
-- Continuous Scroll view scrolls through the entire document.
+상단 **PDF 편집** 버튼에서 다음 작업을 할 수 있습니다.
 
-## Default Keyboard Shortcuts
+- 빈 페이지 삽입
+- 다른 PDF의 페이지 가져오기
+- 페이지 삭제 및 순서 변경
+- 썸네일 드래그로 원하는 위치에 삽입
+- 썸네일 크기 조절
 
-Change shortcuts in `Settings`, save your changes, or restore the defaults. Conflicting shortcuts are reported before saving.
+편집 창의 **저장**은 열린 문서에 변경 사항을 적용합니다. 실제 파일 저장은 메인 화면에서 저장 또는 다른 이름으로 저장을 선택하거나, 종료 시 저장을 선택했을 때 수행됩니다. 편집 창에서 **취소**하면 해당 창에서 작업한 변경 사항을 되돌립니다.
 
-| Action | Default shortcut |
-| --- | --- |
-| Open PDF | `Ctrl+O` |
-| Open Settings | `Ctrl+,` |
-| Fit Page | `Ctrl+0` |
-| Fit Width | `Ctrl+9` |
-| Zoom to 100% | `Ctrl+1` |
-| Zoom to 200% | `Ctrl+2` |
-| Zoom to 300% | `Ctrl+3` |
-| Zoom to 50% | `` Ctrl+` `` |
-| Zoom in by one preset | `Ctrl++` (`Ctrl+=` is also supported) |
-| Zoom out by one preset | `Ctrl+-` |
-| Single-page view | `Alt+1` |
-| Two-page view | `Alt+2` |
-| Continuous Scroll view | `Alt+3` |
-| Toggle sidebar | `F9` |
-| Open quit confirmation | `Ctrl+Q` |
+### 메모
 
-Use `Down`, `Right`, or `Page Down` for the next page; `Up`, `Left`, or `Page Up` for the previous page. `Home` jumps to the first page and `End` to the last page. These navigation keys are fixed and cannot be assigned to other actions. Editable controls retain their standard editing behavior.
+PDF 페이지에서 마우스 오른쪽 버튼을 눌러 메모를 추가할 수 있습니다. 메모 내용 수정·삭제 및 아이콘에 마우스를 올려 내용 확인을 지원합니다. 설정에서 메모 아이콘을 숨길 수도 있습니다.
 
-### Zoom Behavior
+메모는 PDF 표준 텍스트 주석으로 저장됩니다.
 
-The toolbar −/+ buttons and `Ctrl+-` / `Ctrl++` use these preset levels:
+### 인쇄 및 저장
 
-`10% → 25% → 33% → 50% → 75% → 100% → 150% → 200% → 300%`
+- Windows 인쇄 대화상자를 통한 프린터 선택과 페이지 범위 지정
+- Microsoft Print to PDF 등 설치된 가상 프린터 지원
+- 저장·인쇄 진행 상태 표시
+- 작업 중 ESC를 눌러 취소
+- 미저장 변경이 있을 때 저장, 저장하지 않음, 취소 선택
 
-Zooming out at 10% or in at 300% does nothing. If the current zoom falls between presets, the next action selects the nearest preset in that direction.
+저장 진행률은 원본 파일 크기를 기준으로 추정하며 기록된 파일 용량을 함께 표시합니다. 인쇄 진행률은 페이지 준비 및 Windows 인쇄 대기열 전송을 기준으로 합니다.
 
-`Ctrl+mouse wheel` changes zoom in 10-percentage-point steps, within a range of 10-400%.
+## 기본 단축키
 
-`Ctrl+Q` displays a quit confirmation with `OK` and `Cancel`. Closing with the window's X button exits directly.
+설정 메뉴에서 단축키를 변경하거나 기본값으로 복원할 수 있습니다.
 
-## Settings Storage
+- PDF 열기 — `Ctrl+O`
+- 저장 — `Ctrl+S`
+- 다른 이름으로 저장 — `Ctrl+Shift+S`
+- 인쇄 — `Ctrl+P`
+- 페이지 맞춤 — `Ctrl+0`
+- 너비 맞춤 — `Ctrl+9`
+- 100%, 200%, 300% 확대 — `Ctrl+1`, `Ctrl+2`, `Ctrl+3`
+- 확대·축소 — `Ctrl++`, `Ctrl+-`
+- 보기 방식 변경 — `Alt+1`, `Alt+2`, `Alt+3`
+- 사이드바 표시·숨기기 — `F9`
+- 설정 — `Ctrl+,`
+- 첫 페이지·마지막 페이지 — `Home`, `End`
+- 이전·다음 페이지 — `Page Up`, `Page Down`
+- 저장·인쇄 취소 — `Esc`
+- 종료 — `Ctrl+Q`
 
-Preferences and per-file reading positions are stored in `settings.ini` beside `B01PDF.exe`. With the default installation, this is `C:\Program Files\B01PDF\settings.ini`. Changes stay in memory during use and are written once when B01PDF exits normally, including when it closes for an update. A forced termination or power loss loses changes from that session. One-time legacy migration saves immediately before removing old storage. You can back up this file while B01PDF is closed. PDF contents are not stored in it. The file belongs to the installation, so Windows users of that installation share its preferences and reading positions.
+## 설정과 업데이트
 
-On the first launch after upgrading, existing preferences and reading positions from `%LOCALAPPDATA%\B01PDF\settings.ini` are migrated automatically. Values already present beside the executable take priority. The old file is removed only after the new file is saved successfully. Direct upgrades from registry-based versions are also supported. Subsequent launches use only the file beside the executable.
+2.0.00부터 프로그램 설정은 사용자별 `%LOCALAPPDATA%\B01PDF\settings.json`에 저장됩니다. 기존 WPF 포터블 설정 파일이 있으면 처음 실행할 때 읽어옵니다. 1.x Python 버전의 `settings.ini`는 보존되며 현재 WPF 버전에는 새 설정 체계가 적용됩니다.
 
-The installer grants normal users write access to `settings.ini` while keeping the executable and installation folder protected. Updates preserve the file. Running from a portable folder uses the same location beside the executable; that folder must allow saving settings. A permissions error is reported instead of silently falling back to LocalAppData.
+설정의 **업데이트 확인**에서 GitHub 최신 릴리스를 열 수 있습니다.
 
-Deleting a PDF does not automatically remove its saved reading position. Turning off reading-position memory clears all saved positions while preserving application preferences.
+## 빌드
 
-## Updates
+.NET 10 SDK, Windows x64 환경이 필요합니다.
 
-Select `Settings` → `Check for Updates` to check the latest stable GitHub release. When a newer version is available, confirm the download. B01PDF downloads the installer ZIP, verifies its SHA-256 checksum, and starts the installer. The viewer closes so its files can be replaced. Existing settings are preserved. After the installer exits, its EXE and temporary folder are automatically removed. Abandoned update folders older than 24 hours are also cleaned on startup; files still in use are retried on a later launch.
+```powershell
+pwsh -File wpf/scripts/prepare-pdfium.ps1
+dotnet publish wpf/src/B01PDF.csproj -c Release -o wpf/dist/B01PDF
+```
 
-Checking for and downloading updates requires internet access. Reading PDFs does not. The updater does not send PDF contents or file paths.
+설치 파일은 Inno Setup 6로 `wpf/installer/B01PDF.iss`를 컴파일하여 생성합니다. 현재 WPF 소스는 `wpf/src`에 있으며, 1.x Python 구현은 기존 소스와 이전 릴리스 태그에서 확인할 수 있습니다.
 
-Version 0.1 has no built-in updater. If automatic installation does not work in an older version, download and run the latest installer manually. If an older per-user installation remains, verify that the new installation works before removing it.
+## 라이선스
 
-## License
-
-See [LICENSE](LICENSE) for the project license and [THIRD_PARTY.md](THIRD_PARTY.md) for dependency notices.
+프로젝트의 소스 코드는 [MIT 라이선스](LICENSE)로 제공됩니다. PDFium과 .NET 구성 요소의 라이선스는 [서드파티 소프트웨어 안내](THIRD_PARTY.md)를 참조하세요.
