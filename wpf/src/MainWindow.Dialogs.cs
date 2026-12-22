@@ -598,11 +598,12 @@ public partial class MainWindow
         SetFit("width");
         var widthImage = Spread.Children.OfType<Image>().Single();
         double beforeWidth = widthImage.Width;
-        Width += 100;
+        double previousSidebarWidth = SideColumn.Width.Value;
+        SideColumn.Width = new GridLength(previousSidebarWidth + 80);
         UpdateLayout();
-        if (!ReferenceEquals(widthImage, Spread.Children.OfType<Image>().Single()) || widthImage.Width <= beforeWidth)
+        if (!ReferenceEquals(widthImage, Spread.Children.OfType<Image>().Single()) || widthImage.Width >= beforeWidth)
             throw new InvalidOperationException("Live Fit Width resize failed.");
-        Width -= 100;
+        SideColumn.Width = new GridLength(previousSidebarWidth);
         SetFit("page");
         UpdateLayout();
         var wheel = new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, -120)
@@ -728,6 +729,7 @@ public partial class MainWindow
         return result;
     }
 }
+
 
 
 

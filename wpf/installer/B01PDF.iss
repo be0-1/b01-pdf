@@ -19,7 +19,6 @@ ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\B01PDF.exe
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
-Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
 [Files]
 Source: "..\dist\B01PDF\*"; DestDir: "{app}"; Excludes: "settings.json,settings.ini"; Flags: ignoreversion recursesubdirs createallsubdirs
 [InstallDelete]
@@ -31,3 +30,4 @@ Name: "{autodesktop}\B01PDF"; Filename: "{app}\B01PDF.exe"; Tasks: desktopicon
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 [Run]
 Filename: "{app}\B01PDF.exe"; Description: "{cm:LaunchProgram,B01PDF}"; Flags: nowait postinstall skipifsilent
+
